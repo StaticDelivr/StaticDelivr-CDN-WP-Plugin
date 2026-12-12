@@ -97,6 +97,11 @@ class StaticDelivr_Images {
 			return false;
 		}
 
+		// Stay out of the Customizer, like the editor (see StaticDelivr::is_customizer()).
+		if ( StaticDelivr::is_customizer() ) {
+			return false;
+		}
+
 		return (bool) get_option( STATICDELIVR_PREFIX . 'images_enabled', true );
 	}
 
@@ -390,17 +395,27 @@ class StaticDelivr_Images {
 		$height = preg_match( '/height=["\']?(\d+)/i', $img_tag, $h_match ) ? (int) $h_match[1] : null;
 
 		// Smart Attribute Injection: If dimensions are missing, try to find them via the WP ID class.
-		if ( ( ! $width || ! $height ) && preg_match( '/wp-image-([0-9]+)/i', $img_tag, $id_match ) ) {
+		if ( ( ! $width || ! $height )
+			&& preg_match( '/wp-image-([0-9]+)/i', $img_tag, $id_match )
+			&& preg_match( '/\ssrc=["\']([^"\']+)["\']/i', $img_tag, $src_match ) ) {
 			$attachment_id = (int) $id_match[1];
 			$meta          = wp_get_attachment_metadata( $attachment_id );
 
-			if ( $meta ) {
-				if ( ! $width && ! empty( $meta['width'] ) ) {
-					$width   = $meta['width'];
+			/*
+			 * Use the dimensions of the file actually in src, not the full-size image.
+			 * A cropped thumbnail (e.g. photo-150x150.jpg) would otherwise get the
+			 * original's dimensions and be displayed, and fetched, at full size.
+			 * If src matches none of the attachment's files, leave the tag alone.
+			 */
+			$dimensions = is_array( $meta ) ? wp_image_src_get_dimensions( $src_match[1], $meta, $attachment_id ) : false;
+
+			if ( $dimensions ) {
+				if ( ! $width && ! empty( $dimensions[0] ) ) {
+					$width   = $dimensions[0];
 					$img_tag = str_replace( '<img', '<img width="' . esc_attr( $width ) . '"', $img_tag );
 				}
-				if ( ! $height && ! empty( $meta['height'] ) ) {
-					$height  = $meta['height'];
+				if ( ! $height && ! empty( $dimensions[1] ) ) {
+					$height  = $dimensions[1];
 					$img_tag = str_replace( '<img', '<img height="' . esc_attr( $height ) . '"', $img_tag );
 				}
 			}
