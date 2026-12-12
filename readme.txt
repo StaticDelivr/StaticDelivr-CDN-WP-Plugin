@@ -3,7 +3,7 @@ Contributors: Coozywana
 Donate link: https://staticdelivr.com/become-a-sponsor
 Tags: CDN, image optimization, speed, cache, gdpr
 Requires at least: 5.8
-Tested up to: 6.9
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 2.5.3
 License: GPLv2 or later
