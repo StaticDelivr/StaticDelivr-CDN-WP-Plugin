@@ -99,6 +99,22 @@ class StaticDelivr {
 	}
 
 	/**
+	 * Check if the current request is part of the Customizer.
+	 *
+	 * True for both the Customizer controls (wp-admin/customize.php) and its
+	 * preview frame. The plugin stays out of the Customizer: it is an editing
+	 * tool, and the controls page never fires admin_head, so the fallback script
+	 * is missing there and a single CDN failure left the Customizer blank.
+	 *
+	 * @since 2.5.4
+	 *
+	 * @return bool
+	 */
+	public static function is_customizer() {
+		return is_customize_preview();
+	}
+
+	/**
 	 * Constructor.
 	 *
 	 * Initializes all plugin components.

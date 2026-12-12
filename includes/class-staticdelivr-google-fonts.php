@@ -69,6 +69,11 @@ class StaticDelivr_Google_Fonts {
 	 * @return bool
 	 */
 	public function is_enabled() {
+		// Stay out of the Customizer (see StaticDelivr::is_customizer()).
+		if ( StaticDelivr::is_customizer() ) {
+			return false;
+		}
+
 		return (bool) get_option( STATICDELIVR_PREFIX . 'google_fonts_enabled', true );
 	}
 
