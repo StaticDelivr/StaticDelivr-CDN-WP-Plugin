@@ -76,6 +76,7 @@ class StaticDelivr_Images {
 		 */
 		add_filter( 'wp_get_attachment_image_src', array( $this, 'rewrite_attachment_image_src' ), 10, 4 );
 		add_filter( 'wp_calculate_image_srcset', array( $this, 'rewrite_image_srcset' ), 10, 5 );
+		add_filter( 'wp_get_attachment_image_attributes', array( $this, 'restore_attachment_srcset' ), 10, 3 );
 		add_filter( 'the_content', array( $this, 'rewrite_content_images' ), 99 );
 		add_filter( 'post_thumbnail_html', array( $this, 'rewrite_thumbnail_html' ), 10, 5 );
 		add_filter( 'wp_get_attachment_url', array( $this, 'rewrite_attachment_url' ), 10, 2 );
@@ -274,6 +275,65 @@ class StaticDelivr_Images {
 			}
 		}
 		return $sources;
+	}
+
+	/**
+	 * Restore srcset and sizes on images output by wp_get_attachment_image().
+	 *
+	 * WordPress only builds a srcset when the image src contains the upload path
+	 * of one of the attachment's files. By the time it checks, our
+	 * wp_get_attachment_image_src filter has already turned the src into a CDN URL,
+	 * where that path is URL-encoded in the query string, so the check fails and no
+	 * srcset is output. Featured images and theme images then load at full size on
+	 * every device. This rebuilds srcset and sizes from the local URL; the
+	 * wp_calculate_image_srcset filter still points every candidate at the CDN.
+	 *
+	 * @since 2.5.3
+	 *
+	 * @param array        $attr       Attributes for the image markup.
+	 * @param WP_Post|null $attachment Image attachment post.
+	 * @param string|int[] $size       Requested image size.
+	 * @return array
+	 */
+	public function restore_attachment_srcset( $attr, $attachment, $size ) {
+		if ( ! $this->is_enabled() || ! is_array( $attr ) || ! empty( $attr['srcset'] ) || ! $attachment instanceof WP_Post ) {
+			return $attr;
+		}
+
+		// Only images whose src we rewrote lose their srcset.
+		if ( empty( $attr['src'] ) || strpos( $attr['src'], 'cdn.staticdelivr.com' ) === false ) {
+			return $attr;
+		}
+
+		$image_meta = wp_get_attachment_metadata( $attachment->ID );
+		$image      = image_downsize( $attachment->ID, $size ); // Not filtered by us: local URL and dimensions.
+
+		if ( ! is_array( $image_meta ) || ! $image ) {
+			return $attr;
+		}
+
+		$size_array = array( absint( $image[1] ), absint( $image[2] ) );
+		$srcset     = wp_calculate_image_srcset( $size_array, $image[0], $image_meta, $attachment->ID );
+		$sizes      = empty( $attr['sizes'] ) ? wp_calculate_image_sizes( $size_array, $image[0], $image_meta, $attachment->ID ) : $attr['sizes'];
+
+		if ( ! $srcset || ! $sizes ) {
+			return $attr;
+		}
+
+		$attr['srcset'] = $srcset;
+		$attr['sizes']  = $sizes;
+
+		// Like core, prefix "auto" to sizes on lazy-loaded images (WordPress 6.7+).
+		if ( function_exists( 'wp_sizes_attribute_includes_valid_auto' ) && isset( $attr['loading'] ) && 'lazy' === $attr['loading'] ) {
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter, applied as core does.
+			$add_auto_sizes = apply_filters( 'wp_img_tag_add_auto_sizes', true );
+
+			if ( $add_auto_sizes && ! wp_sizes_attribute_includes_valid_auto( $attr['sizes'] ) ) {
+				$attr['sizes'] = 'auto, ' . $attr['sizes'];
+			}
+		}
+
+		return $attr;
 	}
 
 	/**
