@@ -239,6 +239,10 @@ Want to help translate StaticDelivr CDN into your language? Visit [translate.wor
 
 == Changelog ==
 
+= 2.5.4 =
+* Fixed: Cropped images without `width` and `height` attributes (such as author photos) were given the full-size image's dimensions and displayed at full size. The plugin now uses the dimensions of the image size actually shown.
+* Fixed: The Customizer could show a blank page. The plugin no longer rewrites assets, images or Google Fonts inside the Customizer.
+
 = 2.5.3 =
 * Fixed: Featured images and other theme images now include responsive `srcset` and `sizes` attributes, so phones and tablets load an appropriately sized image instead of the full-size original. Rewriting the image URL to the CDN was preventing WordPress from generating these attributes.
 
@@ -429,6 +433,9 @@ Want to help translate StaticDelivr CDN into your language? Visit [translate.wor
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.5.4 =
+Fixes cropped images such as author photos being displayed at full size, and a blank Customizer page.
 
 = 2.5.3 =
 Featured images now serve responsive sizes, so mobile devices download smaller images and PageSpeed Insights reports fewer oversized images.
